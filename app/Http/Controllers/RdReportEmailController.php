@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-
-
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -15,7 +13,9 @@ class RdReportEmailController extends Controller
 {
     /** Remetente fixo: nunca vem do cliente. */
     private const REMETENTE = 'desenvolvimento@kixicredito.ao';
-    private const REMETENTE_NOME = 'Kixi Crédito Angola';
+    private const REMETENTE_NOME = 'KixiCrédito Angola';
+    private const EMAIL_BCC = 'sistemas.organizacao@kixicredito.ao';
+
     /**
      * Grupo de distribuição => direcção do relatório que lhe pode ser enviado.
      * Impede, por exemplo, enviar o HTML global ao grupo DOP.
@@ -76,6 +76,7 @@ class RdReportEmailController extends Controller
             Mail::html($html, function ($m) use ($destinatarios, $assunto) {
                 $m->from(self::REMETENTE, self::REMETENTE_NOME)
                     ->to($destinatarios)
+                    ->bcc(self::EMAIL_BCC)
                     ->subject($assunto);
             });
         } catch (Throwable $e) {
@@ -96,6 +97,7 @@ class RdReportEmailController extends Controller
             'user' => optional($request->user())->id,
             'grupo' => $grupo,
             'para' => implode(', ', $destinatarios),
+            'bcc' => self::EMAIL_BCC,
             'direccao' => $dados['direccao'] ?? null,
         ]);
 
@@ -121,6 +123,7 @@ class RdReportEmailController extends Controller
 
         return array_values(array_unique($emails));
     }
+
     /** Remove conteúdo activo: o email só deve levar HTML/CSS estático. */
     private function sanitizarHtml(string $html): string
     {
