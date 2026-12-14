@@ -2666,7 +2666,7 @@ const kpisTopo = computed(() => {
         { label: 'Desembolso', value: formatarMoedaCompleta(u.Desembolsos), delta: calcularDelta(u.Desembolsos, ant.Desembolsos), icon: 'fa-hand-holding-usd', tone: 'emerald' },
         { label: 'Reembolso', value: formatarMoedaCompleta(u.Reembolso), delta: calcularDelta(u.Reembolso, ant.Reembolso), icon: 'fa-undo', tone: 'rose' },
         { label: 'PAR 30', value: formatarMoedaCompleta(u.PAR30Valor), subValue: formatarPercentual(u.PAR30Percentual), delta: calcularDelta(u.PAR30Percentual, ant.PAR30Percentual), icon: 'fa-exclamation-circle', tone: 'amber', invert: true },
-        { label: 'Créditos | Clientes', value: `${formatarInt(u.CreditosNovos)} | ${formatarInt(u.ClientesNovos)}`, delta: [calcularDelta(u.CreditosNovos, ant.CreditosNovos), calcularDelta(u.ClientesNovos, ant.ClientesNovos)], icon: 'fa-file-invoice-dollar', tone: 'brown' }
+        { label: 'Créditos | Clientes', value: `${formatarInt(u.CreditosQuantidade)} | ${formatarInt(u.ClientesQuantidade)}`, delta: [calcularDelta(u.CreditosQuantidade, ant.CreditosQuantidade), calcularDelta(u.ClientesQuantidade, ant.ClientesQuantidade)], icon: 'fa-file-invoice-dollar', tone: 'brown' }
     ]
 })
 
@@ -2797,6 +2797,83 @@ const obterCorGestao = (valor) => {
    ══════════════════════════════════════════════════ */
 const CHART_FONT = { family: 'Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif' }
 
+/* Plugins inline: valores visíveis nas barras e nas fatias */
+/* Formato leve para rótulos: 1 casa decimal (ex.: 3,5B) */
+const formatarRotulo = (val) => {
+    const n = _toNum(val)
+    if (!isFinite(n)) return ''
+    const abs = Math.abs(n)
+    const f = (x, suf) => x.toLocaleString('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + suf
+    if (abs >= 1e9) return f(n / 1e9, 'B')
+    if (abs >= 1e6) return f(n / 1e6, 'M')
+    if (abs >= 1e3) return f(n / 1e3, 'K')
+    return n.toLocaleString('pt-PT', { maximumFractionDigits: 0 })
+}
+
+/* Plugins inline: valores visíveis dentro das barras e das fatias */
+const pluginValoresBarras = {
+    id: 'valoresBarras',
+    afterDatasetsDraw(chart) {
+        const { ctx } = chart
+        ctx.save()
+        ctx.font = `500 9px ${CHART_FONT.family}`
+        ctx.textAlign = 'right'
+        ctx.textBaseline = 'middle'
+        ctx.fillStyle = 'rgba(255,255,255,0.92)'
+        chart.data.datasets.forEach((ds, i) => {
+            const meta = chart.getDatasetMeta(i)
+            if (meta.hidden) return
+            meta.data.forEach((bar, idx) => {
+                const v = Number(ds.data[idx])
+                if (!isFinite(v) || v === 0) return
+                const txt = formatarRotulo(v)
+                const altura = Math.abs(bar.base - bar.y)
+                if (altura < ctx.measureText(txt).width + 12) return
+                ctx.save()
+                ctx.translate(bar.x, bar.y + 6)
+                ctx.rotate(-Math.PI / 2)
+                ctx.fillText(txt, 0, 0)
+                ctx.restore()
+            })
+        })
+        ctx.restore()
+    }
+}
+
+const pluginValoresDoughnut = {
+    id: 'valoresDoughnut',
+    afterDatasetsDraw(chart) {
+        const { ctx } = chart
+        const meta = chart.getDatasetMeta(0)
+        const dados = chart.data.datasets[0].data.map(Number)
+        const total = dados.reduce((a, b) => a + (isFinite(b) ? b : 0), 0)
+        if (!total) return
+        ctx.save()
+        ctx.fillStyle = '#ffffff'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        meta.data.forEach((arc, idx) => {
+            const perc = (dados[idx] / total) * 100
+            if (!isFinite(perc) || perc < 4) return
+            const pos = arc.tooltipPosition()
+            const perTxt = Math.round(perc) + '%'
+            if (perc >= 10) {
+                ctx.globalAlpha = 1
+                ctx.font = `500 10px ${CHART_FONT.family}`
+                ctx.fillText(perTxt, pos.x, pos.y - 5)
+                ctx.globalAlpha = 0.8
+                ctx.font = `8px ${CHART_FONT.family}`
+                ctx.fillText(formatarRotulo(dados[idx]), pos.x, pos.y + 6)
+                ctx.globalAlpha = 1
+            } else {
+                ctx.font = `500 9px ${CHART_FONT.family}`
+                ctx.fillText(perTxt, pos.x, pos.y)
+            }
+        })
+        ctx.restore()
+    }
+}
+
 const destroyCharts = () => {
     Object.keys(charts).forEach(k => { if (charts[k]) { charts[k].destroy(); charts[k] = null } })
 }
@@ -2860,6 +2937,7 @@ const initCharts = () => {
 
         charts.fluxo = new Chart(chartFluxoRef.value, {
             type: 'bar',
+            plugins: [pluginValoresBarras],
             data: {
                 labels,
                 datasets: [
@@ -2869,6 +2947,7 @@ const initCharts = () => {
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
+                layout: { padding: { top: 4 } },
                 plugins: {
                     legend: {
                         position: 'top', align: 'end',
@@ -2955,6 +3034,7 @@ const initCharts = () => {
             const palette = ['#2563EB', '#10B981', '#F59E0B', '#E11D48', '#8B5CF6', '#06B6D4', '#F97316', '#64748B']
             charts.agencias = new Chart(chartAgenciasRef.value, {
                 type: 'doughnut',
+                plugins: [pluginValoresDoughnut],
                 data: {
                     labels,
                     datasets: [{

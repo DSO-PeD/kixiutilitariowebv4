@@ -455,4 +455,6 @@ class AuthController extends Controller
 
         return back()->with('success', 'Permissão removida com sucesso.');
     }
+    // Ajuste os nomes das tabelas ('utilizador_permissoes' e 'permissions') para os nomes reais na sua BD
+
 }
