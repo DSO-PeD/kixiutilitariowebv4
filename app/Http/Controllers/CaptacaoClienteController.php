@@ -9,6 +9,7 @@ use App\Models\TblCaptacaoClienteDetalheModel;
 use App\Models\TipoNegocioModel;
 use App\Models\TKxUsUtilizadorModel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
@@ -17,9 +18,11 @@ class CaptacaoClienteController extends Controller
     /**
      * Carregar opções dos comboboxes (Tipos de Negócio, Estados da Agência e Entidades de Rejeição)
      */
-    public function dadosAuxiliaresCaptacao()
+    public function dadosAuxiliaresCaptacao(Request $request)
     {
         try {
+            $utCodigo = $request->input('UtCodigo') ?? Auth::user()?->UtCodigo;
+
             $tiposNegocio = TipoNegocioModel::where('ativo', 1)
                 ->orderBy('id', 'asc')
                 ->get(['id', 'descricao']);
@@ -32,10 +35,19 @@ class CaptacaoClienteController extends Controller
                 ->orderBy('id', 'asc')
                 ->get(['id', 'descricao']);
 
+            $idsEstadosPermitidos = $utCodigo
+                ? TKxUsUtilizadorModel::obterIdsEstadosPermitidos((string) $utCodigo)
+                : [];
+
+            $estadosPermitidosEdicao = $estadosAgencia
+                ->whereIn('id', $idsEstadosPermitidos)
+                ->values();
+
             return response()->json([
                 'status' => 'SUCCESS',
                 'tipos_negocio' => $tiposNegocio,
                 'estados_agencia' => $estadosAgencia,
+                'estados_permitidos_edicao' => $estadosPermitidosEdicao,
                 'entidades_rejeicao' => $entidadesRejeicao,
             ], 200);
 
@@ -83,6 +95,9 @@ class CaptacaoClienteController extends Controller
     /**
      * Gravar nova captação
      */
+    /**
+     * Gravar nova captação
+     */
     public function guardarmobilecaptacao(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -107,18 +122,73 @@ class CaptacaoClienteController extends Controller
         }
 
         try {
-            $captacao = CaptacaoClienteModel::create([
-                'nome_cliente_empresa' => $request->input('nome_cliente_empresa'),
+            $ofCodigoAgencia = (int) $request->input('OfCodigoAgencia');
+            $utCodigoCaptador = trim((string) $request->input('UtCodigoCaptador'));
+
+            $dadosCriar = [
+                'nome_cliente_empresa' => trim((string) $request->input('nome_cliente_empresa')),
                 'genero' => strtoupper($request->input('genero')),
-                'local_negocio' => $request->input('local_negocio'),
+                'local_negocio' => trim((string) $request->input('local_negocio')),
                 'valor_solicitado' => $request->input('valor_solicitado'),
                 'id_tipo_negocio' => (int) $request->input('id_tipo_negocio'),
                 'telefone' => $request->input('telefone'),
                 'data_captacao' => $request->input('data_captacao'),
                 'id_estado_resposta_agencia' => (int) ($request->input('id_estado_resposta_agencia') ?? 7),
-                'OfCodigoAgencia' => (int) $request->input('OfCodigoAgencia'),
-                'UtCodigoCaptador' => $request->input('UtCodigoCaptador'),
-            ]);
+                'OfCodigoAgencia' => $ofCodigoAgencia,
+                'UtCodigoCaptador' => $utCodigoCaptador,
+            ];
+
+            // Verifica se o captador é Oficial de Crédito
+            $captador = TKxUsUtilizadorModel::where('UtCodigo', $utCodigoCaptador)
+                ->where('activo', 1)
+                ->first(['UtCodigo', 'UtFuncao']);
+
+            $funcaoCaptador = mb_strtolower(trim((string) ($captador?->UtFuncao ?? '')), 'UTF-8');
+
+            $isOficialCredito = $captador !== null && (
+                str_contains($funcaoCaptador, 'oficial') ||
+                str_contains($funcaoCaptador, 'credito') ||
+                str_contains($funcaoCaptador, 'crédito'));
+
+
+            if ($isOficialCredito) {
+                $dadosCriar['UtCodigoSupervisor']     = $utCodigoCaptador;
+                $dadosCriar['UtCodigoOficialCredito'] = $utCodigoCaptador;
+
+                $gerente = TKxUsUtilizadorModel::where('UtAgencia', $ofCodigoAgencia)
+                    ->where('activo', 1)
+                    ->where('UtFuncao', 'LIKE', '%Gerente%')
+                    ->first(['UtCodigo']);
+
+                if ($gerente) {
+                    $dadosCriar['UtCodigoGerente'] = $gerente->UtCodigo;
+                }
+            }
+
+            $isOperadorOuAssistente = $captador !== null && (
+                str_contains($funcaoCaptador, 'operador') ||
+                str_contains($funcaoCaptador, 'operador(a)') ||
+                str_contains($funcaoCaptador, 'caixa') ||
+                str_contains($funcaoCaptador, 'assistente') ||
+                str_contains($funcaoCaptador, 'gerais')
+            );
+
+            if ($isOperadorOuAssistente) {
+                $dadosCriar['UtCodigoSupervisor'] = $utCodigoCaptador;
+
+                $gerente = TKxUsUtilizadorModel::where('UtAgencia', $ofCodigoAgencia)
+                    ->where('activo', 1)
+                    ->where('UtFuncao', 'LIKE', '%Gerente%')
+                    ->first(['UtCodigo']);
+
+                if ($gerente) {
+                    $dadosCriar['UtCodigoGerente'] = $gerente->UtCodigo;
+                }
+            }
+
+
+
+            $captacao = CaptacaoClienteModel::create($dadosCriar);
 
             return response()->json([
                 'status' => 'SUCCESS',
@@ -126,7 +196,7 @@ class CaptacaoClienteController extends Controller
                 'captacao' => $captacao,
             ], 201);
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return response()->json([
                 'status' => 'ERROR',
                 'message' => 'Erro interno ao gravar captação: ' . $e->getMessage(),
@@ -134,6 +204,9 @@ class CaptacaoClienteController extends Controller
         }
     }
 
+    /**
+     * Alterar dados base do cliente captado
+     */
     /**
      * Alterar dados base do cliente captado
      */
@@ -147,7 +220,6 @@ class CaptacaoClienteController extends Controller
             'valor_solicitado' => 'required|numeric|min:0',
             'id_tipo_negocio' => 'required|integer|exists:tblTiposNegocio,id',
             'telefone' => 'required|string|max:20',
-            'data_captacao' => 'required|date',
             'id_estado_resposta_agencia' => 'nullable|integer|exists:tblEstadosRespostaAgencia,id',
             'OfCodigoAgencia' => 'required|integer',
             'UtCodigo' => 'nullable|string|max:150',
@@ -172,6 +244,33 @@ class CaptacaoClienteController extends Controller
                 ], 404);
             }
 
+            $estadoAtual = (int) $captacao->id_estado_resposta_agencia;
+            $novoEstado = $request->filled('id_estado_resposta_agencia')
+                ? (int) $request->input('id_estado_resposta_agencia')
+                : $estadoAtual;
+
+            // Valida dinamicamente na BD se o utilizador pode alterar para o novo estado
+            if ($novoEstado !== $estadoAtual) {
+                $utCodigo = trim((string) ($request->input('UtCodigo') ?? Auth::user()?->UtCodigo ?? ''));
+
+                if ($utCodigo === '') {
+                    return response()->json([
+                        'status' => 'ERROR',
+                        'message' => 'Utilizador não identificado para validar a alteração de estado.',
+                    ], 403);
+                }
+
+                $idsEstadosPermitidos = TKxUsUtilizadorModel::obterIdsEstadosPermitidos($utCodigo);
+
+                if (!in_array($novoEstado, $idsEstadosPermitidos, true)) {
+                    return response()->json([
+                        'status' => 'ERROR',
+                        'message' => 'Não tem permissão para alterar o cliente para o estado selecionado.',
+                    ], 403);
+                }
+            }
+
+            // A data_captacao é propositadamente omitida para manter a data original intacta
             $dadosAtualizar = [
                 'nome_cliente_empresa' => trim($request->input('nome_cliente_empresa')),
                 'genero' => strtoupper($request->input('genero')),
@@ -179,8 +278,7 @@ class CaptacaoClienteController extends Controller
                 'valor_solicitado' => $request->input('valor_solicitado'),
                 'id_tipo_negocio' => (int) $request->input('id_tipo_negocio'),
                 'telefone' => $request->input('telefone'),
-                'data_captacao' => $request->input('data_captacao'),
-                'id_estado_resposta_agencia' => (int) ($request->input('id_estado_resposta_agencia') ?? $captacao->id_estado_resposta_agencia ?? 1),
+                'id_estado_resposta_agencia' => $novoEstado,
                 'OfCodigoAgencia' => (int) $request->input('OfCodigoAgencia'),
             ];
 
@@ -203,7 +301,6 @@ class CaptacaoClienteController extends Controller
             ], 500);
         }
     }
-
     /**
      * Guardar ou Atualizar o preenchimento/parecer do Oficial de Crédito (tblCaptacaoClienteDetalhe)
      */
@@ -213,11 +310,15 @@ class CaptacaoClienteController extends Controller
             'id_captacao_cliente' => 'required|integer|exists:tblCaptacoesClientes,id',
             'id_estado_resposta_agencia' => 'required|integer|min:1',
             'idade' => 'required|integer|min:18|max:100',
-            'numero_bi' => 'required|string|min:10|max:14',
+            'numero_bi' => [
+                'required',
+                'string',
+                'size:14',
+                'regex:/^[0-9]{9}[A-Za-z]{2}[0-9]{3}$/',
+            ],
             'observacoes' => 'nullable|string|max:500',
             'UtCodigoOficial' => 'required|string|max:50',
             'OfCodigoAgencia' => 'required|integer|min:1',
-            // Campos obrigatórios apenas se o estado for Rejeitado (ID 10)
             'data_rejeicao' => 'nullable|required_if:id_estado_resposta_agencia,10|date',
             'id_quem_rejeitou' => 'nullable|required_if:id_estado_resposta_agencia,10|integer|min:1',
             'razao_rejeicao' => 'nullable|required_if:id_estado_resposta_agencia,10|string|max:500',
@@ -225,7 +326,8 @@ class CaptacaoClienteController extends Controller
             'id_captacao_cliente.exists' => 'O registo de captação selecionado não foi encontrado.',
             'idade.min' => 'A idade do cliente deve ser igual ou superior a 18 anos.',
             'idade.max' => 'A idade do cliente não pode ultrapassar os 100 anos.',
-            'numero_bi.min' => 'O número do Bilhete de Identidade deve ter pelo menos 10 caracteres.',
+            'numero_bi.size' => 'O número do Bilhete de Identidade deve ter exatamente 14 caracteres.',
+            'numero_bi.regex' => 'O número do Bilhete de Identidade deve seguir o formato: 9 números, 2 letras e 3 números (Ex: 003309156LA034).',
             'data_rejeicao.required_if' => 'A data da rejeição é obrigatória quando o estado é Rejeitado.',
             'id_quem_rejeitou.required_if' => 'Informe quem rejeitou o processo.',
             'razao_rejeicao.required_if' => 'A razão da rejeição é obrigatória.',

@@ -78,4 +78,22 @@ protected $keyType = 'string';
             'permission_id'
         );
     }
+
+     public static function obterIdsEstadosPermitidos(string $utCodigo): array
+    {
+        $labels = DB::table('tkxusutilizador_permissions as up')
+            ->join('permissions as p', 'p.id', '=', 'up.permission_id')
+            ->where('up.UtCodigo', $utCodigo)
+            ->where('p.name', 'like', 'cmb_estadocaptacaocliente_%')
+            ->pluck('p.label');
+
+        return $labels
+            ->flatMap(fn($label) => explode(',', (string) $label))
+            ->map(fn($id) => (int) trim($id))
+            ->filter(fn($id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
 }
