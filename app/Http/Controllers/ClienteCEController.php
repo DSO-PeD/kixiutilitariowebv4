@@ -63,8 +63,8 @@ class ClienteCEController extends Controller
             ->leftJoin('tkxusutilizador as ger', 'ger.UtCodigo', '=', 'c.UtCodigoGerente')
             ->leftJoin('tkxusutilizador as sup', 'sup.UtCodigo', '=', 'c.UtCodigoSupervisor')
             ->leftJoin('tkxusutilizador as ofi', 'ofi.UtCodigo', '=', 'c.UtCodigoOficialCredito')
-            ->leftJoin('tbltiposnegocio as tn', 'tn.id', '=', 'c.id_tipo_negocio')
-            ->leftJoin('tblestadosrespostaagencia as est', 'est.id', '=', 'c.id_estado_resposta_agencia')
+            ->leftJoin('tblTiposNegocio as tn', 'tn.id', '=', 'c.id_tipo_negocio')
+            ->leftJoin('tblEstadosRespostaAgencia as est', 'est.id', '=', 'c.id_estado_resposta_agencia')
             ->select(
                 'c.*',
                 'cap.UtNome as nome_captador',
@@ -113,7 +113,7 @@ class ClienteCEController extends Controller
         } elseif ($faseAtribuicao === 'COM_PARECER') {
             $query->whereExists(function ($sub) {
                 $sub->select(DB::raw(1))
-                    ->from('tblcaptacaoclientedetalhe as d')
+                    ->from('tblCaptacaoClienteDetalhe as d')
                     ->whereColumn('d.id_captacao_cliente', 'c.id');
             });
         }
@@ -142,9 +142,9 @@ class ClienteCEController extends Controller
 
         $detalhesAgrupados = collect();
         if (!empty($idsCaptacoes)) {
-            $detalhesAgrupados = DB::table('tblcaptacaoclientedetalhe as d')
+            $detalhesAgrupados = DB::table('tblCaptacaoClienteDetalhe as d')
                 ->leftJoin('tkxusutilizador as ofi', 'ofi.UtCodigo', '=', 'd.UtCodigoOficial')
-                ->leftJoin('tblestadosrespostaagencia as est', 'est.id', '=', 'd.id_estado_resposta_agencia')
+                ->leftJoin('tblEstadosRespostaAgencia as est', 'est.id', '=', 'd.id_estado_resposta_agencia')
                 ->select(
                     'd.*',
                     'ofi.UtNome as nome_oficial',
@@ -218,11 +218,11 @@ class ClienteCEController extends Controller
         });
 
         // Carrega os estados e tipos de negócio para os selects de filtro
-        $estados = DB::table('tblestadosrespostaagencia')
+        $estados = DB::table('tblEstadosRespostaAgencia')
             ->select('id', 'descricao', 'cor_hex')
             ->get();
 
-        $tiposNegocio = DB::table('tbltiposnegocio')
+        $tiposNegocio = DB::table('tblTiposNegocio')
             ->select('id', 'descricao')
             ->get();
 
