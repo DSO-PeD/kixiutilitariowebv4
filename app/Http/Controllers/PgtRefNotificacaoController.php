@@ -32,7 +32,7 @@ class PgtRefNotificacaoController extends Controller
         return preg_match('/^\d{9}$/', $telefone) ? $telefone : null;
     }
 
-    /*******
+    /******* DADOS RECEBIDOS DA IZIPAY
     idTransacao	
     numLogSistema	
     idLogSistema	

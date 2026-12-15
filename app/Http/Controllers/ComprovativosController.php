@@ -1069,7 +1069,6 @@ class ComprovativosController extends Controller
             $siglaagencia = TKxAgenciaModel::where('OfCodigo', $request->selectBase)->first();
             $loanNumber = $siglaagencia->OfIdentificador . '/' . $request->selectGrupoIndividual . '/' . $request->txtNumeroLoanSaving;
 
-
             $dados_activar_referencia = [
                 "numero" => $request->txtRefPagamento,
                 "validade" => Carbon::now()->addDays(3)->format('d/m/Y H:i'),
@@ -1122,6 +1121,7 @@ class ComprovativosController extends Controller
 
                     $telefone = null;
                     $mensagem = "Pagamento KIXICREDITO\n\n" .
+                        "Entidade: 00589\n" .
                         "Referência {$request->txtRefPagamento}\n" .
                         "Valor Kz " . number_format($request->txtMontante, 2, ',', '.') . "\n" .
                         "Cliente {$loanNumber}\n\n" .

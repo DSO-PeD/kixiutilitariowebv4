@@ -24,7 +24,6 @@ Route::middleware(['guest', 'web'])->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
 });
 
-
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 //Proteger o dashboard:
@@ -196,8 +195,4 @@ Route::prefix('api')->group(function () {
     Route::post('/rd/carregartblRDprintProduto', [ExternalAPIController::class, 'carregartblRDprintProduto']);
     Route::post('/rd/carregartblRDprintProdutoProvisao', [ExternalAPIController::class, 'carregartblRDprintProdutoProvisao']);
     Route::post('/rd/carregartblRDprintRegional', [ExternalAPIController::class, 'carregartblRDprintRegional']);
-
-
-
-
 });

@@ -23,8 +23,7 @@ use Carbon\Carbon;
 class TKxExtratoController extends Controller
 {
 
-  public function viewExtrato(Request $request)
-{
+  public function viewExtrato(Request $request){
     $authenticatedUser = Auth::user();
     $resultagencia_user = TKxAgenciaModel::where('OfCodigo', '=', $authenticatedUser->UtAgencia)->first();
 
@@ -70,8 +69,9 @@ class TKxExtratoController extends Controller
 
         $TIPO = $tipoDeBusca;
     }
-   $totalProcessosDesembolsados =0;
-   $totalDesembolsado = 0;
+
+    $totalProcessosDesembolsados =0;
+    $totalDesembolsado = 0;
 
      // Métricas calculadas sobre os extratos retornados
     $total = 0;
@@ -97,18 +97,16 @@ class TKxExtratoController extends Controller
         $totalMontante = $extratos->sum('ValorTotalCredito');
         $total = $extratos->count();
 
- //dd($DataInicio, $DataFim,$totalMontante, $total,$NumeroRegistroTabela, $TIPO);
-
+        //dd($DataInicio, $DataFim,$totalMontante, $total,$NumeroRegistroTabela, $TIPO);
 
         $extratosResumoDesembolso = collect(TKxExtratoModel::getExtratosPorDataDesembolso($Bases, $DataInicio, $DataFim, $NumeroRegistroTabela, $TIPO, $LOAN));
         $totalDesembolsado = $extratosResumoDesembolso->sum('ValorTotalCredito');
         $totalProcessosDesembolsados = $extratosResumoDesembolso->count();
 
-//dd($DataInicio, $DataFim,$totalProcessosDesembolsados, $totalDesembolsado,$NumeroRegistroTabela, $TIPO);
-
+        //dd($DataInicio, $DataFim,$totalProcessosDesembolsados, $totalDesembolsado,$NumeroRegistroTabela, $TIPO);
     }
 
-  $DataInicioFormatada = Carbon::parse($DataInicio)->format('d/m/Y');
+    $DataInicioFormatada = Carbon::parse($DataInicio)->format('d/m/Y');
     $DataFimFormatada = Carbon::parse($DataFim)->format('d/m/Y');
 
     $lista_produtos = TKxClProdutoModel::getProdutosDesembolsos();
@@ -121,93 +119,91 @@ class TKxExtratoController extends Controller
     $lista_nes_grupo = TKxExtratoModel::getNecesidadesGrupo();
     $lista_nes_tipo = TKxExtratoModel::getNecesidadesTipo();
 
+        $extrato_list = $extratos->map(function ($item) {
+            return [
+                'Num' => $item->Num,
+                'CiFecha' => $item->CiFecha,
+                'UtCodigo' => $item->UtCodigo,
+                'OficialCredito' => $item->OficialCredito,
+                'Lnr' => $item->Lnr,
+                'Cliente' => $item->Cliente,
+                'Produto' => $item->Produto,
+                'ValorCreditoNoContrato' => $item->ValorCreditoNoContrato,
+                'PercColateral' => $item->PercColateral,
+                'ValorDoColateral' => $item->ValorDoColateral,
+                'PercColateralDeduzido' => $item->PercColateralDeduzido,
+                'ValorDoColateralDeduzido' => $item->ValorDoColateralDeduzido,
+                'ValorDoCredito' => $item->ValorDoCredito,
+                'ValorTotalCredito' => $item->ValorTotalCredito,
+                'TaxaProcessamento' => $item->TaxaProcessamento,
+                'TXAProcePercenta' => $item->TXAProcePercenta,
+                'TXAProcePercentaValor' => $item->TXAProcePercentaValor,
+                'ValorIVATaxaProcessamento' => $item->ValorIVATaxaProcessamento,
+                'TaxaProcessamentoAnte' => $item->TaxaProcessamentoAnte,
+                'TXAProcePercentaAnte' => $item->TXAProcePercentaAnte,
+                'TXAProcePercentaValorAnte' => $item->TXAProcePercentaValorAnte,
+                'ValorIVATaxaProcessamentoAnte' => $item->ValorIVATaxaProcessamentoAnte,
+                'TXAProceAnteBuReferencia' => $item->TXAProceAnteBuReferencia,
+                'TXAProceAnteBuBanco' => $item->TXAProceAnteBuBanco,
+                'TXAProceAnteBuNumeroConta' => $item->TXAProceAnteBuNumeroConta,
+                'TXAProceAnteBuMontante' => $item->TXAProceAnteBuMontante,
+                'TaxaImprevisto' => $item->TaxaImprevisto,
+                'TXAImprePercenta' => $item->TXAImprePercenta,
+                'TXAImprePercentaValor' => $item->TXAImprePercentaValor,
+                'ValorIVATaxaImprevisto' => $item->ValorIVATaxaImprevisto,
+                'TXAImpreBuBanco' => $item->TXAImpreBuBanco,
+                'TXAImpreBuNumeroConta' => $item->TXAImpreBuNumeroConta,
+                'TXAImpreBuMontante' => $item->TXAImpreBuMontante,
+                'TXAImpreBuData' => $item->TXAImpreBuData,
+                'ValorAKZTaxaDeConfirmacao' => $item->ValorAKZTaxaDeConfirmacao,
+                'DataRetiradaTaxaDeConfirmacao' => $item->DataRetiradaTaxaDeConfirmacao,
+                'ValorIVATaxaConfirmacao' => $item->ValorIVATaxaConfirmacao,
+                'DescricaoActividadeEconomica' => $item->DescricaoActividadeEconomica,
+                'CodigoAtividade' => $item->CodigoAtividade,
+                'Sector' => $item->Sector,
+                'Magnitude' => $item->Magnitude,
+                'RendaMensal' => $item->RendaMensal,
+                'ValorPrimeiraPrestacao' => $item->ValorPrimeiraPrestacao,
+                'ppe' => $item->ppe,
+                'Eliminado' => $item->Eliminado,
+                'BaseOperacao' => $item->BaseOperacao,
+                'referenciapagamento' => $item->referenciapagamento,
+                'RefPgtActivo' => $item->RefPgtActivo,
+                'Telefone' => $item->Telefone,
+                'DataDesembolso' => $item->DataDesembolso
+            ];
+        });
 
-
-    $extrato_list = $extratos->map(function ($item) {
-        return [
-            'Num' => $item->Num,
-            'CiFecha' => $item->CiFecha,
-            'UtCodigo' => $item->UtCodigo,
-            'OficialCredito' => $item->OficialCredito,
-            'Lnr' => $item->Lnr,
-            'Cliente' => $item->Cliente,
-            'Produto' => $item->Produto,
-            'ValorCreditoNoContrato' => $item->ValorCreditoNoContrato,
-            'PercColateral' => $item->PercColateral,
-            'ValorDoColateral' => $item->ValorDoColateral,
-            'PercColateralDeduzido' => $item->PercColateralDeduzido,
-            'ValorDoColateralDeduzido' => $item->ValorDoColateralDeduzido,
-            'ValorDoCredito' => $item->ValorDoCredito,
-            'ValorTotalCredito' => $item->ValorTotalCredito,
-            'TaxaProcessamento' => $item->TaxaProcessamento,
-            'TXAProcePercenta' => $item->TXAProcePercenta,
-            'TXAProcePercentaValor' => $item->TXAProcePercentaValor,
-            'ValorIVATaxaProcessamento' => $item->ValorIVATaxaProcessamento,
-            'TaxaProcessamentoAnte' => $item->TaxaProcessamentoAnte,
-            'TXAProcePercentaAnte' => $item->TXAProcePercentaAnte,
-            'TXAProcePercentaValorAnte' => $item->TXAProcePercentaValorAnte,
-            'ValorIVATaxaProcessamentoAnte' => $item->ValorIVATaxaProcessamentoAnte,
-            'TXAProceAnteBuReferencia' => $item->TXAProceAnteBuReferencia,
-            'TXAProceAnteBuBanco' => $item->TXAProceAnteBuBanco,
-            'TXAProceAnteBuNumeroConta' => $item->TXAProceAnteBuNumeroConta,
-            'TXAProceAnteBuMontante' => $item->TXAProceAnteBuMontante,
-            'TaxaImprevisto' => $item->TaxaImprevisto,
-            'TXAImprePercenta' => $item->TXAImprePercenta,
-            'TXAImprePercentaValor' => $item->TXAImprePercentaValor,
-            'ValorIVATaxaImprevisto' => $item->ValorIVATaxaImprevisto,
-            'TXAImpreBuBanco' => $item->TXAImpreBuBanco,
-            'TXAImpreBuNumeroConta' => $item->TXAImpreBuNumeroConta,
-            'TXAImpreBuMontante' => $item->TXAImpreBuMontante,
-            'TXAImpreBuData' => $item->TXAImpreBuData,
-            'ValorAKZTaxaDeConfirmacao' => $item->ValorAKZTaxaDeConfirmacao,
-            'DataRetiradaTaxaDeConfirmacao' => $item->DataRetiradaTaxaDeConfirmacao,
-            'ValorIVATaxaConfirmacao' => $item->ValorIVATaxaConfirmacao,
-            'DescricaoActividadeEconomica' => $item->DescricaoActividadeEconomica,
-            'CodigoAtividade' => $item->CodigoAtividade,
-            'Sector' => $item->Sector,
-            'Magnitude' => $item->Magnitude,
-            'RendaMensal' => $item->RendaMensal,
-            'ValorPrimeiraPrestacao' => $item->ValorPrimeiraPrestacao,
-            'ppe' => $item->ppe,
-            'Eliminado' => $item->Eliminado,
-            'BaseOperacao' => $item->BaseOperacao,
-            'referenciapagamento' => $item->referenciapagamento,
-            'RefPgtActivo' => $item->RefPgtActivo,
-            'Telefone' => $item->Telefone,
-            'DataDesembolso' => $item->DataDesembolso
-        ];
-    });
-
-    return Inertia::render('Extratos', [
-        'lista_extrato' => $extrato_list,
-        'filters' => [
-            'search' => $request->input('search_input', ''),
-            'lnr' => $request->input('lnr_imput', ''),
-            'estado' => $request->input('estado_input', 28),
-            'agencia' => $request->input('agencia_imput', 'T'),
-            'data_inicio' => $request->input('data_inicio_imput', ''),
-            'data_fim' => $request->input('data_fim_imput', ''),
-            'tipo_data' => $tipoData
-        ],
-        'BasesOperacao' => explode(',', $resultagencia_user->BasesOperacao),
-        'agencia' => session('Agencia'),
-        'produtosextratos' => $lista_produtos,
-        'lista_banco' => $lista_banco,
-        'lista_bancos_contas' => $lista_bancos_contas,
-        'lista_actividade_economica' => $lista_actividade_economica,
-        'lista_grupo_actividade_economica' => $lista_grupo_actividade_economica,
-        'sistema_aberto' => $sistema_aberto,
-        'lista_nes_grupo' => $lista_nes_grupo,
-        'lista_nes_tipo' => $lista_nes_tipo,
-        'bases' => $BasesOperacaoAgencias,
-        'total' => $total,
-        'totalProcessosDesembolsados' => $totalProcessosDesembolsados,
-        'montantetotal' => $totalMontante,
-        'montantetotalDesembolso' => $totalDesembolsado,
-        'dataInicioPeriodo' => $DataInicioFormatada, // Corrigido para a data de início real
-        'dataFimPeriodo' => $DataFimFormatada,       // Corrigido para a data de fim real
-    ]);
-}
+        return Inertia::render('Extratos', [
+            'lista_extrato' => $extrato_list,
+            'filters' => [
+                'search' => $request->input('search_input', ''),
+                'lnr' => $request->input('lnr_imput', ''),
+                'estado' => $request->input('estado_input', 28),
+                'agencia' => $request->input('agencia_imput', 'T'),
+                'data_inicio' => $request->input('data_inicio_imput', ''),
+                'data_fim' => $request->input('data_fim_imput', ''),
+                'tipo_data' => $tipoData
+            ],
+            'BasesOperacao' => explode(',', $resultagencia_user->BasesOperacao),
+            'agencia' => session('Agencia'),
+            'produtosextratos' => $lista_produtos,
+            'lista_banco' => $lista_banco,
+            'lista_bancos_contas' => $lista_bancos_contas,
+            'lista_actividade_economica' => $lista_actividade_economica,
+            'lista_grupo_actividade_economica' => $lista_grupo_actividade_economica,
+            'sistema_aberto' => $sistema_aberto,
+            'lista_nes_grupo' => $lista_nes_grupo,
+            'lista_nes_tipo' => $lista_nes_tipo,
+            'bases' => $BasesOperacaoAgencias,
+            'total' => $total,
+            'totalProcessosDesembolsados' => $totalProcessosDesembolsados,
+            'montantetotal' => $totalMontante,
+            'montantetotalDesembolso' => $totalDesembolsado,
+            'dataInicioPeriodo' => $DataInicioFormatada, // Corrigido para a data de início real
+            'dataFimPeriodo' => $DataFimFormatada,       // Corrigido para a data de fim real
+        ]);
+    }
 
     public function guardarDataExtrato(Request $request)
     {
@@ -447,8 +443,6 @@ class TKxExtratoController extends Controller
 
         $numeroReferencia = $validated['numero'];
 
-
-
         $iziPayService = new IziPayService();
 
         try {
@@ -483,7 +477,6 @@ class TKxExtratoController extends Controller
             return back()->with('error', 'Registro não encontrado.');
         }
 
-
         //Desabilitado por enquanto, não precisa notificar a activação da referência.
         /*if ($extrato->Telefone) {
             $mensagem = $this->construirMensagemSMS($numeroReferencia, $extrato->Lnr);
@@ -509,7 +502,7 @@ class TKxExtratoController extends Controller
             ])->timeout(10)
                 ->post('https://kixisms.kixicredito.com/api/enviarSMS', [
                     'contacto' => $telefone,
-                    'mensagem' => $mensagem // Asegúrate que el endpoint espera este campo
+                    'mensagem' => $mensagem
                 ]);
 
             if ($response->successful()) {
@@ -554,10 +547,8 @@ class TKxExtratoController extends Controller
         $Mensagem = "";
         $authenticatedUser = Auth::user();
 
-
         // Eliminação para utilizadores MASTERS cuidado
         if ($authenticatedUser->elimina_confirmado_exportado) {
-
 
             $ERASER = TKxExtratoModel::setEliminarExtratoMASTER($request->id);
 
@@ -567,13 +558,7 @@ class TKxExtratoController extends Controller
                 return back()->with('error', 'Ups! algo aconteceu errado  ao eliminar esta aplicação, por favor cotactar o P&D');
             }
 
-
-
         } else {
-
-            //Eliminação para utilizadores mini
-
-
 
             $updated = TKxExtratoModel::where('id', $request->id)
                 ->update([
@@ -587,11 +572,7 @@ class TKxExtratoController extends Controller
             } else {
                 return back()->with('error', 'Ups! algo aconteceu errado  ao eliminar este Aplicação, por favor cotactar a DSO');
             }
-
-
-
         }
-
     }
 
     public function atualizarTelefone(Request $request)

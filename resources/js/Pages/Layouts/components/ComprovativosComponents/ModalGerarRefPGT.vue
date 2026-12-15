@@ -702,7 +702,6 @@ const generateUniqueNumber = () => {
     return newNumber.toString();
 };
 
-
 // Método atualizado para gerar referência com 9 dígitos
 const updateReference = () => {
     const base = props.modelValue.selectBase;
