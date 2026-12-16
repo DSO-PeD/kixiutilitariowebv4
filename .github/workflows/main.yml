@@ -1,0 +1,43 @@
+
+name: 🚀 Deploy para Produção
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy para VPS
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 🚀 Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.SERVER_IP }}
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+
+          script: |
+            set -e
+
+            cd /www/wwwroot/kixiutilitariowebv4
+
+            echo "Updating repository..."
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+
+            echo "Clearing Laravel cache..."
+            php artisan optimize:clear
+
+            echo "Building Inertia/Vue frontend..."
+            npm run build
+
+            echo "Deployment completed successfully!"
