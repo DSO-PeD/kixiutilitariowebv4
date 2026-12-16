@@ -27,7 +27,6 @@ Route::middleware(['guest', 'web'])->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 //Proteger o dashboard:
-
 Route::middleware(['auth'])->group(function () {
    
     Route::get('/dashboard', [AuthController::class, 'carregamentoInicial'])->name('dashboard');
@@ -151,7 +150,6 @@ Route::post('/guardaranaliseoficial', [CaptacaoClienteController::class, 'guarda
     ->middleware('mobile');
 
 /******************************************************************************************************************************************************************************************************************************************************** */
-
 Route::get('/test-redis', function () {
     try {
         // Teste de conexão
@@ -175,7 +173,6 @@ Route::get('/test-redis', function () {
         ], 500);
     }
 })->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);
-
 
 Route::get('syncPagamentos/{periodoI}/{periodoF}', [DebugPgtRefController::class, 'carregarPagamentoPorReferencia']);
 Route::get('actualizarComprovativos', [DebugPgtRefController::class, 'actualizarComprovativoRef']);

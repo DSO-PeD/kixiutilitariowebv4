@@ -71,7 +71,7 @@ class DeclaracaoController extends Controller
         }
 
         $declaracoes = $query->orderByDesc('decl.id')
-                            ->paginate(50)
+                            ->paginate(100)
                             ->withQueryString(); //Manter os filtros na URL durante a paginação
         
         return Inertia::render('Declaracoes', [
