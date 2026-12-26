@@ -21,15 +21,13 @@ use Illuminate\Support\Facades\Redis;
 //'geoblock'
 Route::middleware(['guest', 'web'])->group(function () {
     Route::get('/', [AuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 });
-
-Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 //Proteger o dashboard:
 Route::middleware(['auth'])->group(function () {
-   
-    Route::get('/dashboard', [AuthController::class, 'carregamentoInicial'])->name('dashboard');
+
+    Route::get('/firstLogin', [AuthController::class, 'showResetPasswordForm'])->name('firstLogin');
 
     Route::get('/comprovativos', [ComprovativosController::class, 'viewComprovativos'])->name('comprovativos');
     Route::get('/referenciapgt', [ComprovativosController::class, 'viewReferenciaPGT'])->name('referenciapgt');
@@ -39,8 +37,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/reports/rd/dpp', [RDKixiCorpController::class, 'viewReportRDDPP'])->name('reports.rd.dpp');
     Route::get('/reports/rd/dop', [RDKixiCorpController::class, 'viewReportRDDOP'])->name('reports.rd.dop');
     Route::get('/reports/rd/out', [RDKixiCorpController::class, 'viewReportRDOUT'])->name('reports.rd.out');
-    Route::post('/reports/rd/enviar-email', [RdReportEmailController::class, 'enviar'])->middleware(['auth', 'throttle:10,1'])   ->name('reports.rd.enviar-email');   // 10 envios por minuto por utilizador
-
+    Route::post('/reports/rd/enviar-email', [RdReportEmailController::class, 'enviar'])->middleware(['auth', 'throttle:10,1'])->name('reports.rd.enviar-email');   // 10 envios por minuto por utilizador
 
     Route::post('/guardar-referencia-pagamento', [ComprovativosController::class, 'guardarRegerenciaPagamento'])->name('guardar.referencia.pagamento');
     Route::get('/reconciliacao', [CpvtReconciliacaoController::class, 'viewComprovativosReconlicacao'])->name('comprovativosreco');
@@ -80,19 +77,17 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/confirmar-recuperacoes', [RecuperacaoController::class, 'confirmarMultiplas']);
     Route::get('/gerar-relatorio-pdf', [ReportDomPDFController::class, 'gerarRelatorioRecuperadoresPdf'])->name('recuperacoes.pdf');
 
-    Route::get('/declacaongtv', [DeclaracaoController::class, 'viewDeclaracoes']);
-    Route::get('/verDeclaracao/{id}', [DeclaracaoController::class, 'viewDeclaracao']);
-    Route::post('/guardar-declaracao', [DeclaracaoController::class, 'guardarDeclaracao']);
+    Route::get('/declacaongtv', [DeclaracaoController::class, 'viewDeclaracoes'])->middleware('throttle:10,1');
+    Route::get('/verDeclaracao/{id}', [DeclaracaoController::class, 'viewDeclaracao'])->middleware('throttle:10,1');
+    Route::post('/guardar-declaracao', [DeclaracaoController::class, 'guardarDeclaracao'])->middleware('throttle:10,1');
     Route::post('/recusar-declaracao', [DeclaracaoController::class, 'recusarDeclaracao']);
     Route::post('/aprovar-declaracao/{id}', [DeclaracaoController::class, 'aprovarDeclaracao']);
     Route::get('/imprimir-declaracao/{id}', [DeclaracaoController::class, 'imprimirDeclaracao']);
 
-    Route::get('/users', [AuthController::class, 'listarUtilizadores']);
-    Route::get('/verUtilizador/{UtCodigo}', [AuthController::class, 'verUtilizador']);
-    Route::post('/atribuir-permission/{UtCodigo}', [AuthController::class, 'atribuirPermissionUser']);
-    Route::post('/remover-permission/{UtCodigo}', [AuthController::class, 'removerPermissionUser']);
-
     Route::post('/desembolsar-credito', [TKxExtratoController::class, 'desembolsarCredito']);
+
+    require base_path('routes/split/users.php');
+
 });
 
 Route::get('/loadautofill', [ComprovativosController::class, 'getClientData'])->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);
