@@ -54,27 +54,47 @@
         <div class="bg-white rounded-xl shadow-md p-4 md:p-6">
             <div class="flex flex-col items-center justify-center">
                 <i class="fa fa-user-circle text-8xl text-gray-400"></i>
-                <h1 class="text-3xl font-medium">
+
+                <h1 class="text-3xl font-medium text-center mt-2">
                     {{ utilizador.UtNome }}
-                    <hr>
                 </h1>
-                <hr>
-                <div class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 mt-4 items-center justify-start">
+
+                <div class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 mt-6 items-center justify-start">
                     <span class="text-gray-400 text-sm text-right">🪪 Código:</span>
                     <span class="font-medium">{{ utilizador.UtCodigo }}</span>
 
                     <span class="text-gray-400 text-sm text-right">💼 Função:</span>
                     <span class="font-medium">{{ utilizador.UtFuncao }}</span>
 
-                    <span class="text-gray-400 text-sm text-right">🏦 Agência: </span>
+                    <span class="text-gray-400 text-sm text-right">🏦 Agência:</span>
                     <span class="font-medium">{{ utilizador.OfNombre }}</span>
 
-                    <span class="text-gray-400 text-sm text-right">Estado</span>
-                    <span
-                        :class="utilizador.activo == 1 ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'"
+                    <span class="text-gray-400 text-sm text-right">Estado:</span>
+                    <span :class="utilizador.activo == 1
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-orange-100 text-orange-700'"
                         class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium w-fit">
                         {{ utilizador.activo ? '● Activo' : '● Desactivado' }}
                     </span>
+                </div>
+
+                <!-- Reset Password Section -->
+                <div class="w-full mt-5 pt-4 border-t border-gray-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-semibold text-gray-700">
+                                Segurança da Conta
+                            </h2>
+                            <p class="text-xs text-gray-500">
+                                Redefinir palavra-passe
+                            </p>
+                        </div>
+
+                        <button @click="resetPassword(utilizador)" class="inline-flex items-center gap-2 px-3 py-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-sm font-medium transition">
+                            <i class="fa fa-key"></i>
+                            Redefinir Senha
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -210,6 +230,21 @@ const removerPermissao = async () => {
         router.post('/remover-permission/' + props.utilizador.UtCodigo, payload, {
             onSuccess: () => {
                 salvoPermissoes.value = [];
+            }
+        });
+
+    } catch (error) {
+
+    } finally {
+
+    }
+}
+
+const resetPassword = async () => {
+    try {
+        router.post('/reset-password/' + props.utilizador.UtCodigo, {}, {
+            onSuccess: () => {
+                
             }
         });
 

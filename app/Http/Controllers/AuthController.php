@@ -18,9 +18,12 @@ use App\Models\{
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class AuthController extends Controller
 {
@@ -32,32 +35,30 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'UtCodigo' => ['required', 'string'],
-            'UtSenha' => ['required', 'string'],
-        ]);
+            'UtCodigo' => ['required', 'string', 'max:10'],
+            'UtSenha' => ['required', 'string', 'max:255'],
+        ]);  
 
-        // Procurar utilizador ativo
-        $user = TKxUsUtilizadorModel::where('UtCodigo', $credentials['UtCodigo'])
-            ->where('UtSenha', $credentials['UtSenha'])
-            ->where('activo', 1)
-            ->first();
-
-        // Validação de credenciais (usando Hash::check)
-        if (!$user) {
+        if (!Auth::attempt([
+            'UtCodigo' => $credentials['UtCodigo'],
+            'password' => $credentials['UtSenha'],
+            'activo' => 1,
+        ])) {
             return back()->withErrors([
                 'UtCodigo' => 'Credenciais inválidas.',
             ]);
         }
 
-        // Login do utilizador
-        Auth::login($user, $request->boolean('remember'));
-
-        // Previne session fixation
         $request->session()->regenerate();
+
+        $user = Auth::user();
+
+        if ($user->first_login == 1) { 
+            return redirect()->route('firstLogin');
+        }
 
         // Carregar dados de sessão específicos do utilizador
         $this->loadUserSessionData($user);
-
         return redirect()->intended(route('dashboard'));
     }
 
@@ -455,6 +456,64 @@ class AuthController extends Controller
 
         return back()->with('success', 'Permissão removida com sucesso.');
     }
-    // Ajuste os nomes das tabelas ('utilizador_permissoes' e 'permissions') para os nomes reais na sua BD
+    
+    public function resetPassword(Request $request, $UtCodigo)
+    {
+        if($UtCodigo) {
+            $user = DB::table('tkxusutilizador')->where('UtCodigo', $UtCodigo)->first();
+            if (!$user) {
+                return back()->withErrors(['error' => 'Utilizador não encontrado.']);
+            } else {
+                // Atualiza a senha default do user
+                DB::table('tkxusutilizador')
+                    ->where('UtCodigo', $UtCodigo)
+                    ->update(['UtSenha' => Hash::make('kU@dwb_261226'),'first_login' => 1]);
+
+                return back()->with('success', 'Senha redefinida com sucess o para o utilizador ' . $user->UtNome . '. A senha padrão é: kU@dwb_261226');
+            }
+        } else {
+            return back()->withErrors(['error' => 'Código de utilizador inválido.']);
+        }
+    }
+
+    public function showResetPasswordForm()
+    { 
+        return Inertia::render('PrimeiroLogin');
+    }
+    
+    public function definirSenha(Request $request){ 
+        $request->validate([
+            'UtConfirmarSenha' => 'required|string',
+            'UtSenha' => [
+                'required',
+                'string',
+                'same:UtConfirmarSenha',
+                PasswordRule::min(6)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols(),
+            ]
+        ],[
+            'UtSenha.required' => 'A nova palavra-passe é obrigatória',
+            'UtSenha.same' => 'A nova palavra-passe não coincide',
+            'UtSenha.min' => 'A nova palavra-passe deve ter pelo menos 6 caracteres',
+            'UtSenha.password.numbers' => 'A nova palavra-passe deve conter pelo menos um número',
+            'UtSenha.password.symbols' => 'A nova palavra-passe deve conter pelo menos um símbolo',
+            'UtSenha.password.mixed' => 'A palavra-passe deve conter pelo menos uma letra maiúscula e uma letra minúscula.',
+        ]); 
+
+        $user = Auth::user();
+
+        if (!$user) {
+            return back()->withErrors(['error' => 'Utilizador não autenticado.']);
+        }
+
+        // Atualiza a senha do user
+        DB::table('tkxusutilizador')
+            ->where('UtCodigo', $user->UtCodigo)
+            ->update(['UtSenha' => Hash::make($request->UtSenha), 'first_login' => 0]);
+
+        return redirect()->route('dashboard')->with('success', 'Senha definida com sucesso.');
+    }
 
 }
