@@ -56,8 +56,6 @@ function closeToastError() {
 function closeToastSuccess() {
     toastSuccess.value = ''
 }
-
-
 </script>
 
 <template>
@@ -103,12 +101,12 @@ function closeToastSuccess() {
             <div class="w-full max-w-md bg-white rounded-2xl overflow-hidden shadow-lg mx-4">
                 <!-- Parte superior verde -->
                 <div class="bg-greenkixi-solid py-4 md:py-6 px-4 flex justify-center items-center">
-
                     <img :src="LogoKxCredito" alt="Logo KixiCrédito" class="h-12 md:h-16 object-contain" />
                 </div>
 
                 <!-- Parte inferior com formulário -->
                 <div class="p-6 md:p-8 space-y-4 md:space-y-6">
+
                     <div class="mb-6 md:mb-8 text-center">
                         <div class="flex justify-center mb-3">
                             <img :src="SmallLogo" alt="Logo Utilitário" class="h-8 md:h-10 object-contain" />
@@ -126,6 +124,20 @@ function closeToastSuccess() {
                             Por motivos de segurança, deverá definir uma nova senha
                             para continuar a utilizar a plataforma.
                         </p>
+
+                        <div class="mt-4 rounded-lg bg-green-50 border border-green-200 p-3 text-left">
+                            <p class="text-green-800 font-semibold text-xs md:text-sm mb-2">
+                                A nova senha deverá cumprir os seguintes requisitos:
+                            </p>
+
+                            <ul class="text-gray-600 text-xs md:text-sm space-y-1">
+                                <li>• Mínimo de 8 caracteres;</li>
+                                <li>• Pelo menos uma letra maiúscula (A-Z);</li>
+                                <li>• Pelo menos uma letra minúscula (a-z);</li>
+                                <li>• Pelo menos um número (0-9);</li>
+                                <li>• Pelo menos um carácter especial (@, #, $, %, etc.).</li>
+                            </ul>
+                        </div>
                     </div>
 
                     <form @submit.prevent="submit" class="space-y-3 md:space-y-4">
