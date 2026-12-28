@@ -48,22 +48,18 @@ class ComprovativoModel extends Model
         if($TIPO==7371){
             DB::select("CALL PKxUActualizaEstadoReferencia");
         }
-        //$comprovativos2 = DB::select("CALL PKxComprovativosLoanSaving(" . $Bases . ",'" . $DataInicio . "','" . $DataFim . "'," . $NumeroRegistroTabela . "," . $TIPO . "," . $LOAN . "," . $ESTADO . "," . $PRODUTOS . "," . $TIPOPAGAMENTOS . ")");
 
-        $comprovativos2 = DB::select(
-            "CALL PKxComprovativosLoanSaving(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        $comprovativos2 = DB::select("CALL PKxComprovativosLoanSaving(" . $Bases . ",'" . $DataInicio . "','" . $DataFim . "'," . $NumeroRegistroTabela . "," . $TIPO . "," . $LOAN . "," . $ESTADO . "," . $PRODUTOS . "," . $TIPOPAGAMENTOS . ")");
+
+        $params = array_map(
+            fn ($v) => is_string($v) ? trim($v, "'") : $v,
             [
-                $Bases,
-                $DataInicio,
-                $DataFim,
-                $NumeroRegistroTabela,
-                $TIPO,
-                $LOAN,
-                $ESTADO,
-                $PRODUTOS,
-                $TIPOPAGAMENTOS
+                $Bases, $DataInicio, $DataFim, $NumeroRegistroTabela,
+                $TIPO, $LOAN, $ESTADO, $PRODUTOS, $TIPOPAGAMENTOS,
             ]
         );
+
+        $comprovativos2 = DB::select("CALL PKxComprovativosLoanSaving(?, ?, ?, ?, ?, ?, ?, ?, ?)",$params);
 
         return $comprovativos2;
     }

@@ -40,16 +40,15 @@ class ComprovativosController extends Controller
         $authenticatedUser = Auth::user();
 
         $resultagencia_user = TKxAgenciaModel::where('OfCodigo', '=', $authenticatedUser->UtAgencia)->first();
-
-
+        
         $tipoDeBusca = $request->tipo;
         $tipoProdutoPP = $request->filtrar_poupancas;
-        $tipoProdutoPT = $request->filtrar_prestacoes; //dd($request);
+        $tipoProdutoPT = $request->filtrar_prestacoes;
 
 
         $lista_produtos = TKxClProdutoModel::getProdutos();
         $lista_das_formaspagamento = TKxClTipopagamentoModel::getFormasDePamentos();
-
+    
 
         $NumeroRegistroTabela = $resultagencia_user->NumeroRegistroTabela;
         $dataFecho = $resultagencia_user->DataFecho;
